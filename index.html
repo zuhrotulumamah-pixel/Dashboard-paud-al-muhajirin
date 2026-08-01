@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard PAUD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root{
+    --bg:#EAF2FA;
+    --ink:#2E3A50;
+    --ink-soft:#7C8BA3;
+    --card:#FFFFFF;
+    --line:#DCE8F2;
+    --coral:#8B7FC9;
+    --coral-dark:#4A4570;
+    --hero-from:#AFD4EE;
+    --hero-to:#C3AEDD;
+    --green:#4FA184;
+    --green-bg:#E3F3EC;
+    --blue:#5B9BC9;
+    --blue-bg:#E4EFF8;
+    --amber:#C79A3E;
+    --amber-bg:#F7EFDC;
+    --red:#C77066;
+    --red-bg:#F8E7E4;
+    --purple:#8B7FC9;
+    --purple-bg:#EDE9F7;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Plus Jakarta Sans',sans-serif;
+    padding:24px 20px 60px;
+  }
+  .wrap{max-width:1100px;margin:0 auto;}
+  header{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    flex-wrap:wrap;gap:12px;margin-bottom:24px;
+  }
+  h1{
+    font-family:'Baloo 2',sans-serif;
+    font-weight:700;
+    font-size:28px;
+    margin:0;
+    color:var(--coral-dark);
+  }
+  .subtitle{color:var(--ink-soft);font-size:9.5px;margin-top:2px;}
+  .teacher-chip{
+    display:inline-flex;align-items:center;gap:6px;margin-top:5px;
+    background:var(--bg);border:1px solid var(--line);border-radius:20px;
+    padding:3px 12px 3px 4px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;
+  }
+  .teacher-avatar{
+    width:18px;height:18px;border-radius:50%;background:#4A90D9;color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;
+  }
+  #teacherChipText{font-size:11px;color:var(--ink-soft);font-weight:500;white-space:nowrap;}
+  #lastSync{font-size:12px;color:var(--ink-soft);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 14px;}
+  .stats{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    gap:14px;margin-bottom:24px;
+  }
+  .hero{
+    background:linear-gradient(135deg, var(--hero-from), var(--hero-to));
+    border-radius:18px;padding:22px 24px;margin-bottom:20px;
+    display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;
+  }
+  .hero h2{
+    font-family:'Baloo 2',sans-serif;font-weight:700;font-size:22px;margin:0 0 6px;color:#2B2A3D;
+  }
+  .hero p{margin:0;color:#5B4A2E;font-size:14px;}
+  .hero .datepill{
+    display:inline-block;margin-top:12px;background:rgba(255,255,255,0.55);
+    color:#5B4A2E;font-size:12.5px;padding:6px 14px;border-radius:20px;
+  }
+  .hero .sun{font-size:40px;line-height:1;}
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+    box-shadow:0 1px 3px rgba(43,42,61,0.05);
+  }
+  .stat .icon{
+    width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-size:16px;margin-bottom:10px;
+  }
+  .stat .icon.peach{background:var(--amber-bg);}
+  .stat .icon.blue{background:var(--blue-bg);}
+  .stat .icon.green{background:var(--green-bg);}
+  .stat .icon.purple{background:var(--purple-bg);}
+  .stat .label{font-size:12.5px;color:var(--ink-soft);margin-bottom:6px;}
+  .stat .value{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:26px;color:var(--ink);}
+  .stat .value small{font-size:13px;color:var(--green);font-family:'Plus Jakarta Sans',sans-serif;}
+  .grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-bottom:16px;}
+  @media(max-width:800px){.grid2{grid-template-columns:1fr;}}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;
+  }
+  .card h2{
+    font-family:'Baloo 2',sans-serif;font-size:16px;font-weight:600;margin:0 0 14px;color:var(--ink);
+  }
+  .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px;}
+  .bar-track{flex:1;background:var(--bg);border-radius:8px;height:10px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:8px;background:var(--green);}
+  .bar-label{width:150px;color:var(--ink-soft);flex-shrink:0;}
+  .bar-pct{width:36px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12px;}
+  .note-item{padding:10px 0;border-bottom:1px solid var(--line);}
+  .note-item:last-child{border-bottom:none;}
+  .note-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;flex-wrap:wrap;}
+  .note-name{font-weight:600;font-size:13.5px;}
+  .note-aspek{font-size:11px;padding:2px 9px;border-radius:20px;background:var(--blue-bg);color:var(--blue);flex-shrink:0;}
+  .note-text{font-size:13px;color:var(--ink-soft);line-height:1.5;}
+  .note-meta{font-size:11px;color:var(--ink-soft);margin-top:4px;}
+  table.growth{width:100%;border-collapse:collapse;font-size:13px;}
+  table.growth th{text-align:left;font-size:12px;color:var(--ink-soft);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line);}
+  table.growth td{padding:8px;border-bottom:1px solid var(--line);}
+  table.growth tr:last-child td{border-bottom:none;}
+  .sched-item{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;align-items:flex-start;}
+  .sched-item:last-child{border-bottom:none;}
+  .sched-time{color:var(--blue);font-family:'IBM Plex Mono',monospace;font-size:12px;min-width:46px;padding-top:2px;}
+  .sched-body{flex:1;}
+  .sched-kegiatan{margin-bottom:3px;}
+  .sched-kategori{display:inline-block;font-size:10.5px;padding:2px 9px;border-radius:20px;background:var(--amber-bg);color:var(--amber);}
+  .agenda-item{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);}
+  .agenda-item:last-child{border-bottom:none;}
+  .agenda-date{flex-shrink:0;width:52px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 4px;}
+  .agenda-date .d{font-family:'Baloo 2',sans-serif;font-weight:700;font-size:17px;color:var(--coral-dark);line-height:1;}
+  .agenda-date .m{font-size:10px;color:var(--ink-soft);text-transform:uppercase;}
+  .agenda-body{flex:1;}
+  .agenda-name{font-weight:600;font-size:13.5px;margin-bottom:3px;}
+  .agenda-meta{font-size:12px;color:var(--ink-soft);}
+  .kid-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
+  .kid-row:last-child{border-bottom:none;}
+  .kid-name{display:flex;align-items:center;gap:10px;}
+  .avatar{width:28px;height:28px;border-radius:50%;background:var(--blue-bg);color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;font-family:'Baloo 2',sans-serif;}
+  .badge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500;}
+  .badge.hadir{background:var(--green-bg);color:var(--green);}
+  .badge.izin{background:var(--amber-bg);color:var(--amber);}
+  .badge.sakit{background:var(--red-bg);color:var(--red);}
+  .badge.alpa{background:var(--ink);color:var(--bg);}
+  .filter-row{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+  select{
+    font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;padding:6px 10px;border-radius:8px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);
+  }
+  .state{padding:40px;text-align:center;color:var(--ink-soft);font-size:14px;}
+  .error{color:var(--red);}
+  footer{text-align:center;color:var(--ink-soft);font-size:12px;margin-top:30px;}
+  body{padding-bottom:78px;}
+  .bottom-nav{
+    position:fixed;bottom:0;left:0;right:0;
+    background:var(--card);border-top:1px solid var(--line);
+    display:flex;justify-content:space-around;align-items:center;
+    padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+    z-index:50;
+  }
+  .nav-btn{
+    background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;
+    font-family:'Plus Jakarta Sans',sans-serif;font-size:10.5px;color:var(--ink-soft);
+    padding:4px 8px;cursor:pointer;flex:1;
+  }
+  .nav-icon{font-size:19px;line-height:1;}
+  .nav-btn.active{color:var(--coral-dark);font-weight:600;}
+  .riwayat-link{font-size:12.5px;font-weight:600;color:var(--coral);text-decoration:none;white-space:nowrap;}
+  .date-picker{
+    width:100%;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;color:var(--ink);
+    padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);
+  }
+  .rb-date-group{margin-bottom:12px;}
+  .rb-date-header{font-size:11.5px;font-weight:700;color:var(--coral-dark);text-transform:uppercase;margin-bottom:6px;}
+  .rb-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;}
+  .rb-row:last-child{border-bottom:none;}
+  .rb-name{color:var(--ink);}
+  .rb-catatan{font-size:11.5px;color:var(--ink-soft);margin-top:1px;}
+</style>
+</head>
+<body>
+<div class="wrap" id="topAnchor">
+
+  <header>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div id="logoBox" style="width:44px;height:44px;border-radius:12px;background:var(--coral);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Baloo 2',sans-serif;font-weight:700;font-size:18px;">A</div>
+      <div>
+        <h1 id="schoolName">Dashboard PAUD</h1>
+      </div>
+    </div>
+    <div id="lastSync">Menyambungkan ke Google Sheet...</div>
+  </header>
+
+  <div style="display:flex;justify-content:center;margin:10px 0 4px;">
+    <button id="teacherChip" class="teacher-chip" type="button">
+      <span class="teacher-avatar">👤</span>
+      <span id="teacherChipText">ZU</span>
+    </button>
+  </div>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h2 id="heroGreeting">Selamat pagi, Bu Guru!</h2>
+      <p id="heroSubtitle">Semoga hari ini penuh ceria bersama si kecil</p>
+      <span class="datepill" id="todayLabel">Memuat...</span>
+    </div>
+    <div class="sun" id="heroEmoji">☀️</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="icon peach">🧒</div><div class="label">Total anak</div><div class="value" id="statTotal">–</div></div>
+    <div class="stat"><div class="icon blue">✅</div><div class="label">Hadir hari ini</div><div class="value" id="statHadir">–</div></div>
+    <div class="stat"><div class="icon purple">📋</div><div class="label">Izin / sakit</div><div class="value" id="statIzinSakit">–</div></div>
+    <div class="stat"><div class="icon green">📅</div><div class="label">Kegiatan hari ini</div><div class="value" id="statKegiatan">–</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card" id="section-catatan">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <h2 style="margin-bottom:12px;">Catatan perkembangan terbaru</h2>
+        <a href="#section-riwayat-perkembangan" class="riwayat-link">Riwayat →</a>
+      </div>
+      <div id="devNotes" class="state">Memuat catatan observasi...</div>
+    </div>
+    <div class="card" id="section-kegiatan">
+      <h2>Jadwal (Senin–Jumat)</h2>
+      <div id="scheduleList" class="state">Memuat jadwal...</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;" id="section-riwayat-perkembangan">
+    <h2>Riwayat perkembangan per bulan</h2>
+    <p style="font-size:12.5px;color:var(--ink-soft);margin:-8px 0 12px;">Semua catatan observasi anak, tahun berjalan</p>
+    <select id="perkembanganMonthPicker" class="date-picker" style="margin-bottom:12px;"></select>
+    <div id="perkembanganBulanList" class="state">Memuat riwayat...</div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <h2>Agenda kegiatan khusus (di luar KBM)</h2>
+    <p style="font-size:12.5px;color:var(--ink-soft);margin:-8px 0 12px;">Manasik, outbound, field trip, dan acara lainnya</p>
+    <div id="agendaList" class="state">Memuat agenda...</div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;" id="section-data-anak">
+    <h2>Tumbuh kembang fisik (BB &amp; TB terbaru)</h2>
+    <div id="growthList" class="state">Memuat data BB/TB...</div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;" id="section-riwayat-absensi">
+    <h2>Rekap kehadiran mingguan</h2>
+    <p style="font-size:12.5px;color:var(--ink-soft);margin:-8px 0 12px;">Jumlah anak hadir, 5 hari sekolah terakhir (Sabtu-Minggu tidak dihitung)</p>
+    <div style="position:relative;height:200px;">
+      <canvas id="attChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <h2>Rekap kehadiran tahunan</h2>
+    <p style="font-size:12.5px;color:var(--ink-soft);margin:-8px 0 12px;" id="yearChartSubtitle">Jumlah Izin / Sakit / Alpa per bulan</p>
+    <div style="position:relative;height:220px;">
+      <canvas id="yearChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <h2>Riwayat absensi per bulan</h2>
+    <p style="font-size:12.5px;color:var(--ink-soft);margin:-8px 0 12px;">Detail Izin/Sakit/Alpa tiap bulan, tahun berjalan</p>
+    <select id="riwayatMonthPicker" class="date-picker" style="margin-bottom:12px;"></select>
+    <div id="riwayatBulanList" class="state">Memuat riwayat...</div>
+  </div>
+
+  <div class="card" id="section-absensi">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <div>
+        <h2 style="margin-bottom:2px;">Absensi</h2>
+        <p style="font-size:12.5px;color:var(--ink-soft);margin:0 0 12px;" id="absensiDateLabel">Memuat...</p>
+      </div>
+      <a href="#section-riwayat-absensi" class="riwayat-link">Riwayat →</a>
+    </div>
+    <input type="date" id="absensiDatePicker" class="date-picker" />
+    <div class="filter-row" style="margin-top:10px;">
+      <select id="filterKelompok"><option value="">Semua kelompok</option></select>
+      <select id="filterStatus">
+        <option value="">Semua status</option>
+        <option value="Hadir">Hadir</option>
+        <option value="Izin">Izin</option>
+        <option value="Sakit">Sakit</option>
+        <option value="Alpa">Alpa</option>
+      </select>
+    </div>
+    <div id="kidsList" class="state">Memuat data kehadiran...</div>
+  </div>
+
+  <footer>Data diambil otomatis dari Google Sheets guru. Untuk mengubah data, hubungi guru kelas.</footer>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn" data-target="topAnchor">
+    <span class="nav-icon">🏠</span><span>Dashboard</span>
+  </button>
+  <button class="nav-btn" data-target="section-data-anak">
+    <span class="nav-icon">🧒</span><span>Data Anak</span>
+  </button>
+  <button class="nav-btn" data-target="section-absensi">
+    <span class="nav-icon">📅</span><span>Absensi</span>
+  </button>
+  <button class="nav-btn" data-target="section-kegiatan">
+    <span class="nav-icon">🎨</span><span>Kegiatan</span>
+  </button>
+  <button class="nav-btn" data-target="section-catatan">
+    <span class="nav-icon">📝</span><span>Catatan</span>
+  </button>
+</nav>
+
+
+<script>
+/* ====================================================================
+   CARA PAKAI
+   1. Ganti SHEET_ID di bawah ini dengan ID Google Sheet kamu.
+      Ambil dari URL: https://docs.google.com/spreadsheets/d/SHEET_ID/edit
+   2. Pastikan sharing sheet diatur ke "Anyone with the link" -> Viewer.
+   3. Nama tab di Sheet harus persis: Kehadiran, Jadwal, Perkembangan
+      (sesuai Template_Dashboard_PAUD.xlsx yang disediakan).
+   4. Ganti SCHOOL_NAME sesuai nama sekolahmu (opsional).
+   ==================================================================== */
+  const SHEET_ID = "1ucfsRB5N510zyBG6Kqp0UY-i82LU10r-";
+  const SCHOOL_NAME = "PAUD Al-Muhajirin";
+  const TEACHER_NAME = "Zuhrotul Umamah";
+/* ==================================================================== */
+
+  document.getElementById('schoolName').textContent = SCHOOL_NAME;
+  document.getElementById('logoBox').textContent = SCHOOL_NAME.trim().charAt(0).toUpperCase();
+  function getInitials(name){
+    return name.trim().split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase();
+  }
+  const teacherInitials = getInitials(TEACHER_NAME);
+  const fullTeacherName = TEACHER_NAME + ' 🎊';
+  const teacherChipText = document.getElementById('teacherChipText');
+  teacherChipText.textContent = teacherInitials;
+  let teacherExpanded = false;
+  document.getElementById('teacherChip').addEventListener('click', () => {
+    teacherExpanded = !teacherExpanded;
+    teacherChipText.textContent = teacherExpanded ? fullTeacherName : teacherInitials;
+  });
+
+  function greetingByHour(){
+    const h = new Date().getHours();
+    if(h < 10) return 'Selamat pagi';
+    if(h < 15) return 'Selamat siang';
+    if(h < 18) return 'Selamat sore';
+    return 'Selamat malam';
+  }
+  function emojiByHour(){
+    const h = new Date().getHours();
+    if(h < 6) return '🌙';
+    if(h < 10) return '🌤️';
+    if(h < 15) return '☀️';
+    if(h < 18) return '🌇';
+    return '🌙';
+  }
+  document.getElementById('heroGreeting').textContent = greetingByHour() + '!';
+  document.getElementById('heroEmoji').textContent = emojiByHour();
+
+  function sheetUrl(tabName){
+    return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
+  }
+
+  function fetchTab(tabName){
+    return new Promise((resolve, reject) => {
+      Papa.parse(sheetUrl(tabName), {
+        download: true,
+        header: true,
+        skipEmptyLines: true,
+        complete: (res) => {
+          if(!res.data || res.data.length === 0 || Object.keys(res.data[0] || {}).length < 2){
+            reject(new Error('empty'));
+          } else {
+            resolve(res.data);
+          }
+        },
+        error: reject
+      });
+    });
+  }
+
+  function todayISO(){
+    const d = new Date();
+    return d.toISOString().slice(0,10);
+  }
+
+  function dayNameID(){
+    const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+    return days[new Date().getDay()];
+  }
+
+  const todayStr = todayISO();
+  const todayDayNum = new Date().getDay();
+  const isWeekend = todayDayNum === 0 || todayDayNum === 6;
+
+  document.getElementById('todayLabel').textContent =
+    new Date().toLocaleDateString('id-ID', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  if(isWeekend){
+    document.getElementById('heroGreeting').textContent = greetingByHour() + '!';
+    document.getElementById('heroSubtitle').textContent = 'Akhir pekan, sekolah libur — sampai jumpa lagi hari Senin 🎉';
+    document.getElementById('heroEmoji').textContent = '🎉';
+  }
+
+  Promise.allSettled([
+    fetchTab('Profil Anak'),
+    fetchTab('Kehadiran'),
+    fetchTab('Jadwal'),
+    fetchTab('Kegiatan Khusus'),
+    fetchTab('Perkembangan'),
+    fetchTab('Tumbuh Kembang Fisik')
+  ]).then(([profilRes, kehadiranRes, jadwalRes, kegiatanKhususRes, perkembanganRes, tumbuhRes]) => {
+
+    document.getElementById('lastSync').textContent =
+      'Tersambung · diperbarui ' + new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+
+    /* ---------- KEHADIRAN (default Hadir, kecuali ada pengecualian) ---------- */
+    let cachedProfilRows = [];
+    let cachedKehadiranRows = [];
+
+    if(profilRes.status === 'fulfilled'){
+      cachedProfilRows = profilRes.value;
+      cachedKehadiranRows = kehadiranRes.status === 'fulfilled' ? kehadiranRes.value : [];
+
+      const totalAnak = cachedProfilRows.filter(r => (r['Nama Anak']||'').trim() && r['Nama Anak'].trim().length <= 40).length;
+      document.getElementById('statTotal').textContent = totalAnak;
+
+      if(isWeekend){
+        document.getElementById('statHadir').textContent = 'Libur';
+        document.getElementById('statIzinSakit').textContent = 'Libur';
+      } else {
+        const todayAnakList = buildAnakListForDate(todayStr, cachedProfilRows, cachedKehadiranRows);
+        renderStatsFromAttendance(todayAnakList);
+      }
+
+      renderAttChart(totalAnak, cachedKehadiranRows);
+      renderYearChart(cachedKehadiranRows);
+      renderRiwayatBulanan(cachedKehadiranRows);
+
+      // Setup date picker: default hari ini, lalu render absensi utk tanggal itu
+      const picker = document.getElementById('absensiDatePicker');
+      picker.value = todayStr;
+      picker.max = todayStr;
+      renderAbsensiForDate(todayStr, cachedProfilRows, cachedKehadiranRows);
+      picker.addEventListener('change', () => {
+        const chosen = picker.value || todayStr;
+        renderAbsensiForDate(chosen, cachedProfilRows, cachedKehadiranRows);
+      });
+    } else {
+      document.getElementById('kidsList').innerHTML = '<div class="state error">Belum bisa membaca sheet "Profil Anak". Cek SHEET_ID dan izin akses.</div>';
+      document.getElementById('statTotal').textContent = '–';
+      document.getElementById('statHadir').textContent = '–';
+      document.getElementById('statIzinSakit').textContent = '–';
+    }
+
+    /* ---------- JADWAL (tampil Senin-Jumat sekaligus) ---------- */
+    if(jadwalRes.status === 'fulfilled'){
+      renderSchedule(jadwalRes.value);
+      if(isWeekend){
+        document.getElementById('statKegiatan').textContent = 'Libur';
+      } else {
+        const today = dayNameID();
+        const todayRows = jadwalRes.value.filter(r => (r['Hari']||'').trim().toLowerCase() === today.toLowerCase());
+        document.getElementById('statKegiatan').textContent = todayRows.length;
+      }
+    } else {
+      document.getElementById('scheduleList').innerHTML = '<div class="state error">Belum bisa membaca sheet "Jadwal".</div>';
+      document.getElementById('statKegiatan').textContent = '–';
+    }
+
+    /* ---------- KEGIATAN KHUSUS (di luar KBM) ---------- */
+    if(kegiatanKhususRes.status === 'fulfilled'){
+      renderAgenda(kegiatanKhususRes.value);
+    } else {
+      document.getElementById('agendaList').innerHTML = '<div class="state error">Belum bisa membaca sheet "Kegiatan Khusus".</div>';
+    }
+
+    /* ---------- PERKEMBANGAN (catatan anekdot) ---------- */
+    if(perkembanganRes.status === 'fulfilled'){
+      renderDevNotes(perkembanganRes.value);
+      renderRiwayatPerkembangan(perkembanganRes.value);
+    } else {
+      document.getElementById('devNotes').innerHTML = '<div class="state error">Belum bisa membaca sheet "Perkembangan".</div>';
+      document.getElementById('perkembanganBulanList').innerHTML = '<div class="state error">Belum bisa membaca sheet "Perkembangan".</div>';
+    }
+
+    /* ---------- TUMBUH KEMBANG FISIK (BB & TB) ---------- */
+    if(tumbuhRes.status === 'fulfilled'){
+      renderGrowth(tumbuhRes.value);
+    } else {
+      document.getElementById('growthList').innerHTML = '<div class="state error">Belum bisa membaca sheet "Tumbuh Kembang Fisik".</div>';
+    }
+
+  });
+
+  function renderYearChart(exceptionRows){
+    const bulanID = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    const currentYear = new Date().getFullYear();
+    const izinCount = new Array(12).fill(0);
+    const sakitCount = new Array(12).fill(0);
+    const alpaCount = new Array(12).fill(0);
+
+    exceptionRows.forEach(r => {
+      const tgl = (r['Tanggal']||'').trim();
+      const status = (r['Status']||'').trim().toLowerCase();
+      if(!tgl || !(r['Nama Anak']||'').trim()) return;
+      const d = new Date(tgl);
+      if(isNaN(d) || d.getFullYear() !== currentYear) return;
+      const m = d.getMonth();
+      if(status === 'izin') izinCount[m]++;
+      else if(status === 'sakit') sakitCount[m]++;
+      else if(status === 'alpa') alpaCount[m]++;
+    });
+
+    document.getElementById('yearChartSubtitle').textContent =
+      `Jumlah Izin / Sakit / Alpa per bulan, tahun ${currentYear}`;
+
+    const ctx = document.getElementById('yearChart');
+    if(!ctx) return;
+    const mutedColor = getComputedStyle(document.documentElement).getPropertyValue('--ink-soft').trim();
+    const lineColor = getComputedStyle(document.documentElement).getPropertyValue('--line').trim();
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: bulanID,
+        datasets: [
+          { label: 'Izin', data: izinCount, backgroundColor: '#C79A3E', borderRadius: 4, maxBarThickness: 22 },
+          { label: 'Sakit', data: sakitCount, backgroundColor: '#C77066', borderRadius: 4, maxBarThickness: 22 },
+          { label: 'Alpa', data: alpaCount, backgroundColor: '#4A4570', borderRadius: 4, maxBarThickness: 22 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: true, position: 'bottom', labels: { color: mutedColor, boxWidth: 12, font: { size: 11 } } }
+        },
+        scales: {
+          y: { beginAtZero: true, ticks: { stepSize: 1, color: mutedColor, font: { size: 11 } }, grid: { color: lineColor } },
+          x: { ticks: { color: mutedColor, font: { size: 11 } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  function renderRiwayatBulanan(exceptionRows){
+    const bulanNama = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const bulanID = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    const currentYear = new Date().getFullYear();
+    const currentMonth = new Date().getMonth();
+
+    const valid = exceptionRows.filter(r => {
+      const tgl = (r['Tanggal']||'').trim();
+      if(!tgl || !(r['Nama Anak']||'').trim()) return false;
+      const d = new Date(tgl);
+      return !isNaN(d) && d.getFullYear() === currentYear;
+    });
+
+    // Bulan yang ada datanya + bulan berjalan, biar selalu bisa dipilih walau kosong
+    const monthsWithData = new Set(valid.map(r => new Date(r['Tanggal'].trim()).getMonth()));
+    monthsWithData.add(currentMonth);
+    const monthList = [...monthsWithData].sort((a,b) => a - b);
+
+    const picker = document.getElementById('riwayatMonthPicker');
+    picker.innerHTML = monthList.map(m => `<option value="${m}">${bulanNama[m]} ${currentYear}</option>`).join('');
+    picker.value = currentMonth;
+
+    function draw(){
+      const m = parseInt(picker.value, 10);
+      const rows = valid.filter(r => new Date(r['Tanggal'].trim()).getMonth() === m)
+        .sort((a,b) => a['Tanggal'].trim().localeCompare(b['Tanggal'].trim()));
+
+      if(rows.length === 0){
+        document.getElementById('riwayatBulanList').innerHTML =
+          `<div class="state">Belum ada catatan Izin/Sakit/Alpa di bulan ${bulanNama[m]}.</div>`;
+        return;
+      }
+
+      const byDate = {};
+      rows.forEach(r => {
+        const tgl = r['Tanggal'].trim();
+        if(!byDate[tgl]) byDate[tgl] = [];
+        byDate[tgl].push(r);
+      });
+
+      const dateKeys = Object.keys(byDate).sort();
+      document.getElementById('riwayatBulanList').innerHTML = dateKeys.map(tgl => {
+        const d = new Date(tgl);
+        const dateLabel = isNaN(d) ? tgl : d.toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long' });
+        const rowsHtml = byDate[tgl].map(r => {
+          const status = (r['Status']||'-').trim();
+          const cls = status.toLowerCase() === 'izin' ? 'izin' : (status.toLowerCase() === 'sakit' ? 'sakit' : 'alpa');
+          return `<div class="rb-row">
+            <div>
+              <div class="rb-name">${(r['Nama Anak']||'-').trim()}${r['Kelompok'] ? ` <span style="color:var(--ink-soft);font-size:11.5px;">· Kel. ${r['Kelompok'].trim()}</span>` : ''}</div>
+              ${r['Catatan'] ? `<div class="rb-catatan">${r['Catatan'].trim()}</div>` : ''}
+            </div>
+            <span class="badge ${cls}">${status}</span>
+          </div>`;
+        }).join('');
+        return `<div class="rb-date-group">
+          <div class="rb-date-header">${dateLabel}</div>
+          ${rowsHtml}
+        </div>`;
+      }).join('');
+    }
+
+    picker.onchange = draw;
+    draw();
+  }
+
+  function renderAttChart(totalAnak, exceptionRows){
+    const labels = [];
+    const dates = [];
+    let cursor = new Date();
+    while(dates.length < 5){
+      const dow = cursor.getDay();
+      if(dow !== 0 && dow !== 6){
+        dates.unshift(cursor.toISOString().slice(0,10));
+        labels.unshift(cursor.toLocaleDateString('id-ID', { weekday:'short' }));
+      }
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    const hadirCounts = dates.map(dateStr => {
+      const exCount = exceptionRows.filter(r => (r['Tanggal']||'').trim() === dateStr && (r['Nama Anak']||'').trim()).length;
+      return Math.max(totalAnak - exCount, 0);
+    });
+
+    const ctx = document.getElementById('attChart');
+    if(!ctx) return;
+    const mutedColor = getComputedStyle(document.documentElement).getPropertyValue('--ink-soft').trim();
+    const lineColor = getComputedStyle(document.documentElement).getPropertyValue('--line').trim();
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Hadir',
+          data: hadirCounts,
+          backgroundColor: '#8B7FC9',
+          borderRadius: 6,
+          maxBarThickness: 40
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, suggestedMax: totalAnak || undefined, ticks: { color: mutedColor, font: { size: 11 } }, grid: { color: lineColor } },
+          x: { ticks: { color: mutedColor, font: { size: 12 } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  function dayNameFromDateStr(dateStr){
+    const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+    const d = new Date(dateStr);
+    return isNaN(d) ? '' : days[d.getDay()];
+  }
+
+  function normName(s){
+    return (s||'').toString().replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function buildAnakListForDate(dateStr, profilRows, kehadiranRows){
+    const exceptions = kehadiranRows.filter(r => (r['Tanggal']||'').trim() === dateStr && normName(r['Nama Anak']));
+    const exceptionMap = {};
+    exceptions.forEach(r => { exceptionMap[normName(r['Nama Anak'])] = r; });
+
+    return profilRows.map(r => {
+      const name = (r['Nama Anak']||'').trim();
+      const exc = exceptionMap[normName(name)];
+      return {
+        name,
+        kelompok: (r['Kelompok']||'').trim(),
+        status: exc ? (exc['Status']||'').trim() : 'Hadir'
+      };
+    }).filter(a => a.name && a.name.length <= 40);
+  }
+
+  function renderAbsensiForDate(dateStr, profilRows, kehadiranRows){
+    const d = new Date(dateStr);
+    const label = isNaN(d) ? dateStr : d.toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    document.getElementById('absensiDateLabel').textContent = label;
+
+    const dow = isNaN(d) ? -1 : d.getDay();
+    const weekendPicked = dow === 0 || dow === 6;
+
+    if(weekendPicked){
+      document.getElementById('kidsList').innerHTML = '<div class="state">Tanggal ini akhir pekan (libur) — tidak ada data kehadiran.</div>';
+      return;
+    }
+    const anakList = buildAnakListForDate(dateStr, profilRows, kehadiranRows);
+    if(anakList.length === 0){
+      document.getElementById('kidsList').innerHTML = '<div class="state">Tidak ada anak di kelompok ini.</div>';
+      return;
+    }
+    renderKids(anakList);
+  }
+
+  function renderStatsFromAttendance(anakList){
+    const total = anakList.length;
+    const hadir = anakList.filter(a => a.status.toLowerCase() === 'hadir').length;
+    const izinSakitAlpa = total - hadir;
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statHadir').innerHTML = hadir + (total ? ` <small>(${Math.round(hadir/total*100)}%)</small>` : '');
+    document.getElementById('statIzinSakit').textContent = izinSakitAlpa;
+  }
+
+  function renderKids(anakList){
+    const kelompokSet = new Set();
+    anakList.forEach(a => { if(a.kelompok) kelompokSet.add(a.kelompok); });
+    const kelSelect = document.getElementById('filterKelompok');
+    kelSelect.innerHTML = '<option value="">Semua kelompok</option>' +
+      [...kelompokSet].sort().map(k => `<option value="${k}">Kelompok ${k}</option>`).join('');
+
+    function statusClass(status){
+      const s = status.toLowerCase();
+      if(s === 'hadir') return 'hadir';
+      if(s === 'izin') return 'izin';
+      if(s === 'sakit') return 'sakit';
+      return 'alpa';
+    }
+
+    function draw(){
+      const kel = document.getElementById('filterKelompok').value;
+      const st = document.getElementById('filterStatus').value;
+      let filtered = anakList;
+      if(kel) filtered = filtered.filter(a => a.kelompok === kel);
+      if(st) filtered = filtered.filter(a => a.status.toLowerCase() === st.toLowerCase());
+
+      if(filtered.length === 0){
+        document.getElementById('kidsList').innerHTML = '<div class="state">Tidak ada data untuk filter ini.</div>';
+        return;
+      }
+      document.getElementById('kidsList').innerHTML = filtered
+        .sort((a,b) => a.name.localeCompare(b.name))
+        .map(a => {
+          const initials = a.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+          return `<div class="kid-row">
+            <div class="kid-name"><div class="avatar">${initials}</div>${a.name}${a.kelompok ? ` <span style="color:var(--ink-soft);font-size:12px;">· Kelompok ${a.kelompok}</span>` : ''}</div>
+            <span class="badge ${statusClass(a.status)}">${a.status}</span>
+          </div>`;
+        }).join('');
+    }
+    document.getElementById('filterKelompok').onchange = draw;
+    document.getElementById('filterStatus').onchange = draw;
+    draw();
+  }
+
+  function renderAgenda(rows){
+    const bulanID = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    const valid = rows.filter(r => (r['Tanggal']||'').trim() && (r['Nama Kegiatan']||'').trim());
+    if(valid.length === 0){
+      document.getElementById('agendaList').innerHTML = '<div class="state">Belum ada agenda kegiatan khusus.</div>';
+      return;
+    }
+    const todayD = todayStr;
+    const upcoming = valid.filter(r => r['Tanggal'].trim() >= todayD).sort((a,b) => a['Tanggal'].localeCompare(b['Tanggal']));
+    const past = valid.filter(r => r['Tanggal'].trim() < todayD).sort((a,b) => b['Tanggal'].localeCompare(a['Tanggal']));
+    const list = (upcoming.length ? upcoming : past).slice(0, 6);
+
+    document.getElementById('agendaList').innerHTML = list.map(r => {
+      const dateObj = new Date(r['Tanggal'].trim());
+      const dNum = isNaN(dateObj) ? '–' : dateObj.getDate();
+      const mLabel = isNaN(dateObj) ? '' : bulanID[dateObj.getMonth()];
+      return `<div class="agenda-item">
+        <div class="agenda-date"><div class="d">${dNum}</div><div class="m">${mLabel}</div></div>
+        <div class="agenda-body">
+          <div class="agenda-name">${(r['Nama Kegiatan']||'-').trim()}</div>
+          <div class="agenda-meta">
+            ${r['Kategori'] ? `<span class="sched-kategori">${r['Kategori'].trim()}</span>` : ''}
+            ${r['Lokasi'] ? ` · ${r['Lokasi'].trim()}` : ''}
+          </div>
+          ${r['Catatan'] ? `<div class="agenda-meta" style="margin-top:2px;">${r['Catatan'].trim()}</div>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function normText(s){
+    return (s||'').toString().replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function renderSchedule(rows){
+    const valid = rows.filter(r => normText(r['Kegiatan']) && normText(r['Hari']));
+    const hariList = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
+    const todayName = dayNameID();
+
+    const html = hariList.map(hari => {
+      const dayRows = valid
+        .filter(r => normText(r['Hari']).toLowerCase() === hari.toLowerCase())
+        .sort((a,b) => normText(a['Jam']).localeCompare(normText(b['Jam'])));
+      const isToday = hari.toLowerCase() === todayName.toLowerCase();
+      const body = dayRows.length === 0
+        ? `<div class="state" style="padding:8px 0;text-align:left;">Belum diisi.</div>`
+        : dayRows.map(r => `
+            <div class="sched-item">
+              <span class="sched-time">${normText(r['Jam']) || '-'}</span>
+              <div class="sched-body">
+                <div class="sched-kegiatan">${normText(r['Kegiatan']) || '-'}</div>
+                ${normText(r['Kategori']) ? `<span class="sched-kategori">${normText(r['Kategori'])}</span>` : ''}
+              </div>
+            </div>`).join('');
+      return `
+        <div style="margin-bottom:14px;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <span style="font-size:12px;font-weight:700;color:var(--coral-dark);text-transform:uppercase;">${hari}</span>
+            ${isToday ? `<span style="font-size:10px;font-weight:600;background:var(--coral);color:#fff;padding:2px 8px;border-radius:20px;">Hari ini</span>` : ''}
+          </div>
+          ${body}
+        </div>`;
+    }).join('');
+
+    document.getElementById('scheduleList').innerHTML = html;
+  }
+
+  function renderRiwayatPerkembangan(rows){
+    const bulanNama = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const currentYear = new Date().getFullYear();
+    const currentMonth = new Date().getMonth();
+
+    const valid = rows.filter(r => {
+      const tgl = (r['Tanggal']||'').trim();
+      if(!tgl || !(r['Nama Anak']||'').trim() || !(r['Catatan Observasi']||'').trim()) return false;
+      const d = new Date(tgl);
+      return !isNaN(d) && d.getFullYear() === currentYear;
+    });
+
+    const monthsWithData = new Set(valid.map(r => new Date(r['Tanggal'].trim()).getMonth()));
+    monthsWithData.add(currentMonth);
+    const monthList = [...monthsWithData].sort((a,b) => a - b);
+
+    const picker = document.getElementById('perkembanganMonthPicker');
+    picker.innerHTML = monthList.map(m => `<option value="${m}">${bulanNama[m]} ${currentYear}</option>`).join('');
+    picker.value = currentMonth;
+
+    function draw(){
+      const m = parseInt(picker.value, 10);
+      const monthRows = valid.filter(r => new Date(r['Tanggal'].trim()).getMonth() === m)
+        .sort((a,b) => b['Tanggal'].trim().localeCompare(a['Tanggal'].trim()));
+
+      if(monthRows.length === 0){
+        document.getElementById('perkembanganBulanList').innerHTML =
+          `<div class="state">Belum ada catatan observasi di bulan ${bulanNama[m]}.</div>`;
+        return;
+      }
+
+      const byDate = {};
+      monthRows.forEach(r => {
+        const tgl = r['Tanggal'].trim();
+        if(!byDate[tgl]) byDate[tgl] = [];
+        byDate[tgl].push(r);
+      });
+      const dateKeys = Object.keys(byDate).sort().reverse();
+
+      document.getElementById('perkembanganBulanList').innerHTML = dateKeys.map(tgl => {
+        const d = new Date(tgl);
+        const dateLabel = isNaN(d) ? tgl : d.toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long' });
+        const notesHtml = byDate[tgl].map(r => `
+          <div class="note-item">
+            <div class="note-top">
+              <span class="note-name">${(r['Nama Anak']||'-').trim()}</span>
+              <span class="note-aspek">${(r['Aspek']||'-').trim()}</span>
+            </div>
+            <div class="note-text">${(r['Catatan Observasi']||'-').trim()}</div>
+            <div class="note-meta">${r['Guru'] ? r['Guru'].trim() : ''}</div>
+          </div>`).join('');
+        return `<div class="rb-date-group">
+          <div class="rb-date-header">${dateLabel}</div>
+          ${notesHtml}
+        </div>`;
+      }).join('');
+    }
+
+    picker.onchange = draw;
+    draw();
+  }
+
+  function renderDevNotes(rows){
+    const valid = rows.filter(r => (r['Nama Anak']||'').trim() && (r['Catatan Observasi']||'').trim() && (r['Tanggal']||'').trim());
+
+    function relDayLabel(tglStr){
+      const diffDays = Math.round((new Date(todayStr) - new Date(tglStr)) / 86400000);
+      if(diffDays === 0) return 'Hari ini';
+      if(diffDays === 1) return 'Kemarin';
+      const d = new Date(tglStr);
+      return isNaN(d) ? tglStr : d.toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'short' });
+    }
+
+    // 5 hari pembelajaran (hari sekolah) terakhir, Sabtu-Minggu dilewati
+    const daysToShow = [];
+    let cursorDN = new Date(todayStr);
+    while(daysToShow.length < 5){
+      const dow = cursorDN.getDay();
+      if(dow !== 0 && dow !== 6){
+        daysToShow.push(cursorDN.toISOString().slice(0,10));
+      }
+      cursorDN.setDate(cursorDN.getDate() - 1);
+    }
+
+    const html = daysToShow.map(dateStr => {
+      const entries = valid.filter(r => r['Tanggal'].trim() === dateStr);
+      const label = relDayLabel(dateStr);
+      const body = entries.length === 0
+        ? `<div class="state" style="padding:10px 0;text-align:left;">Belum ada catatan observasi untuk hari ini.</div>`
+        : entries.map(r => `
+            <div class="note-item">
+              <div class="note-top">
+                <span class="note-name">${(r['Nama Anak']||'-').trim()}</span>
+                <span class="note-aspek">${(r['Aspek']||'-').trim()}</span>
+              </div>
+              <div class="note-text">${(r['Catatan Observasi']||'-').trim()}</div>
+              <div class="note-meta">${r['Guru'] ? r['Guru'].trim() : ''}</div>
+            </div>`).join('');
+      return `
+        <div style="margin-bottom:14px;">
+          <div style="font-size:12px;font-weight:700;color:var(--coral-dark);text-transform:uppercase;margin-bottom:4px;">${label}</div>
+          ${body}
+        </div>`;
+    }).join('');
+
+    document.getElementById('devNotes').innerHTML = html;
+  }
+
+  function renderGrowth(rows){
+    const valid = rows.filter(r => (r['Nama Anak']||'').trim() && ((r['BB (kg)']||'').toString().trim() || (r['TB (cm)']||'').toString().trim()));
+    if(valid.length === 0){
+      document.getElementById('growthList').innerHTML = '<div class="state">Belum ada data BB/TB.</div>';
+      return;
+    }
+    const latestByChild = {};
+    valid.forEach(r => {
+      const name = (r['Nama Anak']||'').trim();
+      if(!name) return;
+      const tgl = (r['Tanggal']||'').trim();
+      if(!latestByChild[name] || tgl >= latestByChild[name]['Tanggal']){
+        latestByChild[name] = r;
+      }
+    });
+    const list = Object.values(latestByChild).sort((a,b) => (a['Nama Anak']||'').localeCompare(b['Nama Anak']||''));
+    const tableRows = list.map(r => `
+      <tr>
+        <td>${(r['Nama Anak']||'-').trim()}</td>
+        <td>${r['Kelompok'] ? 'Kelompok ' + r['Kelompok'].trim() : '-'}</td>
+        <td>${r['BB (kg)'] || '-'} kg</td>
+        <td>${r['TB (cm)'] || '-'} cm</td>
+        <td>${(r['Tanggal']||'-').trim()}</td>
+      </tr>`).join('');
+    document.getElementById('growthList').innerHTML = `
+      <table class="growth">
+        <thead><tr><th>Nama anak</th><th>Kelompok</th><th>BB</th><th>TB</th><th>Tgl ukur</th></tr></thead>
+        <tbody>${tableRows}</tbody>
+      </table>`;
+  }
+
+  /* ---------- BOTTOM NAV ---------- */
+  const navButtons = document.querySelectorAll('.nav-btn');
+  navButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-target');
+      const targetEl = document.getElementById(targetId);
+      if(targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: targetId === 'topAnchor' ? 'start' : 'center' });
+    });
+  });
+
+  const navSections = Array.from(navButtons).map(btn => ({
+    btn,
+    el: document.getElementById(btn.getAttribute('data-target'))
+  })).filter(s => s.el);
+
+  function updateActiveNav(){
+    const scrollPos = window.scrollY + 120;
+    let current = navSections[0];
+    navSections.forEach(s => {
+      if(s.el.offsetTop <= scrollPos) current = s;
+    });
+    navButtons.forEach(b => b.classList.remove('active'));
+    if(current) current.btn.classList.add('active');
+  }
+  window.addEventListener('scroll', updateActiveNav);
+  updateActiveNav();
+</script>
+</body>
+</html>
