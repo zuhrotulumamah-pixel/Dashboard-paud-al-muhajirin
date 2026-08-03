@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dashboard PAUD</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#8B7FC9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Dashboard PAUD">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
@@ -29,6 +36,21 @@
     --red-bg:#F8E7E4;
     --purple:#8B7FC9;
     --purple-bg:#EDE9F7;
+  }
+  body.dark{
+    --bg:#191922;
+    --ink:#EDEDF2;
+    --ink-soft:#9C9AB0;
+    --card:#24242F;
+    --line:#34343F;
+    --green-bg:#1D3327;
+    --blue-bg:#182B3A;
+    --amber-bg:#332916;
+    --red-bg:#35201E;
+    --purple-bg:#272040;
+  }
+  body, .card, .stat, .hero, .bottom-nav, .badge, .teacher-chip, .date-picker, .search-box, select{
+    transition:background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
   }
   *{box-sizing:border-box;}
   body{
@@ -74,10 +96,14 @@
   .hero h2{
     font-family:'Baloo 2',sans-serif;font-weight:700;font-size:22px;margin:0 0 6px;color:#2B2A3D;
   }
-  .hero p{margin:0;color:#5B4A2E;font-size:14px;}
+  .hero p{margin:0;color:var(--coral-dark);font-size:14px;}
   .hero .datepill{
     display:inline-block;margin-top:12px;background:rgba(255,255,255,0.55);
-    color:#5B4A2E;font-size:12.5px;padding:6px 14px;border-radius:20px;
+    color:var(--coral-dark);font-size:12.5px;padding:6px 14px;border-radius:20px;
+  }
+  .streak-pill{
+    display:inline-block;margin-top:12px;background:rgba(255,255,255,0.55);
+    color:#B5450E;font-size:12.5px;font-weight:700;padding:6px 14px;border-radius:20px;
   }
   .hero .sun{font-size:40px;line-height:1;}
   .stat{
@@ -148,6 +174,42 @@
     border:1px solid var(--line);background:var(--card);color:var(--ink);
   }
   .state{padding:40px;text-align:center;color:var(--ink-soft);font-size:14px;}
+  .state .empty-icon{font-size:28px;display:block;margin-bottom:8px;opacity:0.7;}
+
+  /* Skeleton loading */
+  .skeleton{display:flex;flex-direction:column;gap:8px;padding:4px 0;}
+  .skeleton-line{
+    height:14px;border-radius:6px;background:linear-gradient(90deg, var(--line) 25%, var(--card) 50%, var(--line) 75%);
+    background-size:200% 100%;animation:shimmer 1.4s infinite;
+  }
+  .skeleton-line.w60{width:60%;}
+  .skeleton-line.w80{width:80%;}
+  .skeleton-line.w40{width:40%;}
+  @keyframes shimmer{
+    0%{background-position:200% 0;}
+    100%{background-position:-200% 0;}
+  }
+
+  /* Kartu ulang tahun */
+  .bday-item{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);}
+  .bday-item:last-child{border-bottom:none;}
+  .bday-cake{font-size:22px;flex-shrink:0;}
+  .bday-name{font-weight:600;font-size:13.5px;}
+  .bday-date{font-size:12px;color:var(--ink-soft);}
+  .bday-today{background:var(--amber-bg);color:var(--amber);font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;margin-left:auto;flex-shrink:0;}
+
+  /* Badge kehadiran penuh */
+  .full-attendance-badge{
+    display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;
+    background:var(--green-bg);color:var(--green);padding:3px 9px;border-radius:20px;margin-top:4px;
+  }
+
+  /* Search box */
+  .search-box{
+    width:100%;font-family:'Plus Jakarta Sans',sans-serif;font-size:13.5px;color:var(--ink);
+    padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);
+    margin-bottom:10px;
+  }
   .error{color:var(--red);}
   footer{text-align:center;color:var(--ink-soft);font-size:12px;margin-top:30px;}
   body{padding-bottom:78px;}
@@ -188,7 +250,10 @@
         <h1 id="schoolName">Dashboard PAUD</h1>
       </div>
     </div>
-    <div id="lastSync">Menyambungkan ke Google Sheet...</div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button id="darkModeToggle" type="button" aria-label="Ganti mode gelap/terang" style="background:var(--card);border:1px solid var(--line);border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">🌙</button>
+      <div id="lastSync">Menyambungkan ke Google Sheet...</div>
+    </div>
   </header>
 
   <div style="display:flex;justify-content:center;margin:10px 0 4px;">
@@ -203,48 +268,69 @@
     <div>
       <h2 id="heroGreeting">Selamat pagi, Bu Guru!</h2>
       <p id="heroSubtitle">Semoga hari ini penuh ceria bersama si kecil</p>
-      <span class="datepill" id="todayLabel">Memuat...</span>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
+        <span class="datepill" id="todayLabel">Memuat...</span>
+        <span class="datepill" id="weatherPill" style="display:none;"></span>
+        <span class="streak-pill" id="streakBadge" style="display:none;"></span>
+      </div>
+      <p id="teacherQuote" style="font-size:11.5px;color:var(--coral-dark);opacity:0.85;margin:10px 0 0;font-style:italic;"></p>
     </div>
     <div class="sun" id="heroEmoji">☀️</div>
   </div>
 
   <div class="stats">
     <div class="stat"><div class="icon peach">🧒</div><div class="label">Total anak</div><div class="value" id="statTotal">–</div></div>
-    <div class="stat"><div class="icon blue">✅</div><div class="label">Hadir hari ini</div><div class="value" id="statHadir">–</div></div>
+    <div class="stat">
+      <svg width="30" height="30" viewBox="0 0 36 36" class="progress-ring" style="margin-bottom:8px;">
+        <circle cx="18" cy="18" r="15" fill="none" stroke="var(--blue-bg)" stroke-width="4"/>
+        <circle id="hadirRingProgress" cx="18" cy="18" r="15" fill="none" stroke="var(--blue)" stroke-width="4" stroke-linecap="round" stroke-dasharray="94.25" stroke-dashoffset="94.25" transform="rotate(-90 18 18)" style="transition:stroke-dashoffset 0.6s ease;"/>
+      </svg>
+      <div class="label">Hadir hari ini</div><div class="value" id="statHadir">–</div><div id="fullAttendanceBadge"></div>
+    </div>
     <div class="stat"><div class="icon purple">📋</div><div class="label">Izin / sakit</div><div class="value" id="statIzinSakit">–</div></div>
     <div class="stat"><div class="icon green">📅</div><div class="label">Kegiatan hari ini</div><div class="value" id="statKegiatan">–</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;" id="section-ulang-tahun">
+    <h2>🎂 Ulang tahun bulan ini</h2>
+    <div id="birthdayList" class="state">
+      <div class="skeleton"><div class="skeleton-line w60"></div><div class="skeleton-line w40"></div></div>
+    </div>
   </div>
 
   <div class="grid2">
     <div class="card" id="section-catatan">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-        <h2 style="margin-bottom:12px;">Catatan perkembangan terbaru</h2>
+        <h2 style="margin-bottom:4px;">Catatan perkembangan terbaru</h2>
         <a href="#section-riwayat-perkembangan" class="riwayat-link">Riwayat →</a>
       </div>
-      <div id="devNotes" class="state">Memuat catatan observasi...</div>
+      <p style="font-size:11.5px;color:var(--ink-soft);margin:0 0 10px;">Demi privasi, ketik nama anak dulu untuk melihat catatannya</p>
+      <input type="text" id="searchDevNotes" class="search-box" placeholder="🔒 Ketik nama anak..." />
+      <div id="devNotes" class="state"><span class="empty-icon">🔒</span>Ketik nama anak di atas untuk melihat catatan.</div>
     </div>
     <div class="card" id="section-kegiatan">
       <h2>Jadwal (Senin–Jumat)</h2>
-      <div id="scheduleList" class="state">Memuat jadwal...</div>
+      <div id="scheduleList" class="state"><div class="skeleton"><div class="skeleton-line w80"></div><div class="skeleton-line w60"></div><div class="skeleton-line w40"></div></div></div>
     </div>
   </div>
 
   <div class="card" style="margin-bottom:16px;" id="section-riwayat-perkembangan">
-    <h2>Riwayat perkembangan per bulan</h2>
-    <p style="font-size:12.5px;color:var(--ink-soft);margin:-8px 0 12px;">Semua catatan observasi anak, tahun berjalan</p>
+    <h2 style="margin-bottom:4px;">Riwayat perkembangan per bulan</h2>
+    <p style="font-size:11.5px;color:var(--ink-soft);margin:0 0 10px;">Demi privasi, ketik nama anak dulu untuk melihat riwayatnya</p>
+    <input type="text" id="searchPerkembanganBulan" class="search-box" placeholder="🔒 Ketik nama anak..." />
     <select id="perkembanganMonthPicker" class="date-picker" style="margin-bottom:12px;"></select>
-    <div id="perkembanganBulanList" class="state">Memuat riwayat...</div>
+    <div id="perkembanganBulanList" class="state"><span class="empty-icon">🔒</span>Ketik nama anak di atas untuk melihat riwayatnya.</div>
   </div>
 
   <div class="card" style="margin-bottom:16px;">
     <h2>Agenda kegiatan khusus (di luar KBM)</h2>
     <p style="font-size:12.5px;color:var(--ink-soft);margin:-8px 0 12px;">Manasik, outbound, field trip, dan acara lainnya</p>
-    <div id="agendaList" class="state">Memuat agenda...</div>
+    <div id="agendaList" class="state"><div class="skeleton"><div class="skeleton-line w80"></div><div class="skeleton-line w60"></div><div class="skeleton-line w40"></div></div></div>
   </div>
 
   <div class="card" style="margin-bottom:16px;" id="section-data-anak">
     <h2>Tumbuh kembang fisik (BB &amp; TB terbaru)</h2>
-    <div id="growthList" class="state">Memuat data BB/TB...</div>
+    <div id="growthList" class="state"><div class="skeleton"><div class="skeleton-line w80"></div><div class="skeleton-line w60"></div><div class="skeleton-line w40"></div></div></div>
   </div>
 
   <div class="card" style="margin-bottom:16px;" id="section-riwayat-absensi">
@@ -267,7 +353,7 @@
     <h2>Riwayat absensi per bulan</h2>
     <p style="font-size:12.5px;color:var(--ink-soft);margin:-8px 0 12px;">Detail Izin/Sakit/Alpa tiap bulan, tahun berjalan</p>
     <select id="riwayatMonthPicker" class="date-picker" style="margin-bottom:12px;"></select>
-    <div id="riwayatBulanList" class="state">Memuat riwayat...</div>
+    <div id="riwayatBulanList" class="state"><div class="skeleton"><div class="skeleton-line w80"></div><div class="skeleton-line w60"></div><div class="skeleton-line w40"></div></div></div>
   </div>
 
   <div class="card" id="section-absensi">
@@ -279,7 +365,8 @@
       <a href="#section-riwayat-absensi" class="riwayat-link">Riwayat →</a>
     </div>
     <input type="date" id="absensiDatePicker" class="date-picker" />
-    <div class="filter-row" style="margin-top:10px;">
+    <input type="text" id="searchNamaAnak" class="search-box" placeholder="🔍 Cari nama anak..." style="margin-top:10px;" />
+    <div class="filter-row">
       <select id="filterKelompok"><option value="">Semua kelompok</option></select>
       <select id="filterStatus">
         <option value="">Semua status</option>
@@ -289,7 +376,7 @@
         <option value="Alpa">Alpa</option>
       </select>
     </div>
-    <div id="kidsList" class="state">Memuat data kehadiran...</div>
+    <div id="kidsList" class="state"><div class="skeleton"><div class="skeleton-line w80"></div><div class="skeleton-line w60"></div><div class="skeleton-line w40"></div></div></div>
   </div>
 
   <footer>Data diambil otomatis dari Google Sheets guru. Untuk mengubah data, hubungi guru kelas.</footer>
@@ -327,7 +414,73 @@
   const SHEET_ID = "1ucfsRB5N510zyBG6Kqp0UY-i82LU10r-";
   const SCHOOL_NAME = "PAUD Al-Muhajirin";
   const TEACHER_NAME = "Zuhrotul Umamah";
+  const SCHOOL_LATITUDE = -6.4165;   // opsional: ganti sesuai lokasi sekolahmu
+  const SCHOOL_LONGITUDE = 107.4515; // opsional: ganti sesuai lokasi sekolahmu
 /* ==================================================================== */
+
+  /* ---------- DARK MODE ---------- */
+  const darkToggleBtn = document.getElementById('darkModeToggle');
+  function applyDarkPref(){
+    const saved = localStorage.getItem('dashboardDarkMode');
+    if(saved === '1'){
+      document.body.classList.add('dark');
+      darkToggleBtn.textContent = '☀️';
+    } else {
+      document.body.classList.remove('dark');
+      darkToggleBtn.textContent = '🌙';
+    }
+  }
+  applyDarkPref();
+  darkToggleBtn.addEventListener('click', () => {
+    const isDark = document.body.classList.toggle('dark');
+    localStorage.setItem('dashboardDarkMode', isDark ? '1' : '0');
+    darkToggleBtn.textContent = isDark ? '☀️' : '🌙';
+  });
+
+  /* ---------- SCROLL TO TOP ---------- */
+  const scrollTopBtn = document.createElement('button');
+  scrollTopBtn.id = 'scrollTopBtn';
+  scrollTopBtn.setAttribute('aria-label', 'Kembali ke atas');
+  scrollTopBtn.textContent = '↑';
+  scrollTopBtn.style.cssText = 'position:fixed;right:16px;bottom:84px;width:42px;height:42px;border-radius:50%;background:var(--coral);color:#fff;border:none;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,0.2);cursor:pointer;z-index:60;display:none;';
+  document.body.appendChild(scrollTopBtn);
+  scrollTopBtn.addEventListener('click', () => {
+    document.getElementById('topAnchor').scrollIntoView({ behavior: 'smooth' });
+  });
+  window.addEventListener('scroll', () => {
+    scrollTopBtn.style.display = window.scrollY > 500 ? 'block' : 'none';
+  });
+
+  /* ---------- ANIMASI FADE-IN KARTU ---------- */
+  const styleTag = document.createElement('style');
+  styleTag.textContent = `
+    @keyframes fadeInUp{ from{opacity:0;transform:translateY(12px);} to{opacity:1;transform:translateY(0);} }
+    .fade-in-card{animation:fadeInUp 0.5s ease both;}
+  `;
+  document.head.appendChild(styleTag);
+  document.querySelectorAll('.card, .stat, .hero').forEach((el, i) => {
+    el.classList.add('fade-in-card');
+    el.style.animationDelay = (i * 0.04) + 's';
+  });
+
+  /* ---------- KUTIPAN HARIAN GURU ---------- */
+  const teacherQuotes = [
+    'Setiap anak punya waktunya sendiri untuk mekar 🌱',
+    'Kesabaran hari ini adalah bekal tumbuh kembang esok 💛',
+    'Senyum kecilmu bisa jadi semangat besar buat anak-anak 😊',
+    'Mengajar dengan hati, mendidik dengan sabar 🌸',
+    'Hari ini juga hari yang berharga bagi mereka 🎈',
+    'Guru hebat percaya semua anak bisa berkembang 🌟',
+    'Kelas ceria dimulai dari guru yang bahagia ☀️',
+    'Terima kasih sudah selalu hadir untuk mereka 🤍'
+  ];
+  function dayOfYear(){
+    const now = new Date();
+    const start = new Date(now.getFullYear(), 0, 0);
+    return Math.floor((now - start) / 86400000);
+  }
+  const quoteEl = document.getElementById('teacherQuote');
+  if(quoteEl) quoteEl.textContent = teacherQuotes[dayOfYear() % teacherQuotes.length];
 
   document.getElementById('schoolName').textContent = SCHOOL_NAME;
   document.getElementById('logoBox').textContent = SCHOOL_NAME.trim().charAt(0).toUpperCase();
@@ -407,6 +560,32 @@
     document.getElementById('heroEmoji').textContent = '🎉';
   }
 
+  /* ---------- CUACA REAL-TIME (Open-Meteo, gratis tanpa API key) ---------- */
+  function weatherIconFromCode(code){
+    if(code === 0) return '☀️';
+    if([1,2].includes(code)) return '🌤️';
+    if(code === 3) return '☁️';
+    if([45,48].includes(code)) return '🌫️';
+    if([51,53,55,56,57].includes(code)) return '🌦️';
+    if([61,63,65,80,81,82].includes(code)) return '🌧️';
+    if([66,67].includes(code)) return '🌧️';
+    if([71,73,75,77,85,86].includes(code)) return '🌨️';
+    if([95,96,99].includes(code)) return '⛈️';
+    return '🌡️';
+  }
+  fetch(`https://api.open-meteo.com/v1/forecast?latitude=${SCHOOL_LATITUDE}&longitude=${SCHOOL_LONGITUDE}&current_weather=true`)
+    .then(res => res.json())
+    .then(data => {
+      const cw = data && data.current_weather;
+      if(!cw) return;
+      const icon = weatherIconFromCode(cw.weathercode);
+      const pill = document.getElementById('weatherPill');
+      pill.textContent = `${icon} ${Math.round(cw.temperature)}°C`;
+      pill.style.display = 'inline-block';
+      if(!isWeekend) document.getElementById('heroEmoji').textContent = icon;
+    })
+    .catch(() => { /* diamkan saja kalau gagal, emoji jam tetap dipakai */ });
+
   Promise.allSettled([
     fetchTab('Profil Anak'),
     fetchTab('Kehadiran'),
@@ -429,6 +608,7 @@
 
       const totalAnak = cachedProfilRows.filter(r => (r['Nama Anak']||'').trim() && r['Nama Anak'].trim().length <= 40).length;
       document.getElementById('statTotal').textContent = totalAnak;
+      renderBirthdays(cachedProfilRows);
 
       if(isWeekend){
         document.getElementById('statHadir').textContent = 'Libur';
@@ -439,6 +619,7 @@
       }
 
       renderAttChart(totalAnak, cachedKehadiranRows);
+      renderStreak(totalAnak, cachedKehadiranRows);
       renderYearChart(cachedKehadiranRows);
       renderRiwayatBulanan(cachedKehadiranRows);
 
@@ -453,6 +634,7 @@
       });
     } else {
       document.getElementById('kidsList').innerHTML = '<div class="state error">Belum bisa membaca sheet "Profil Anak". Cek SHEET_ID dan izin akses.</div>';
+      document.getElementById('birthdayList').innerHTML = '<div class="state error">Belum bisa membaca sheet "Profil Anak".</div>';
       document.getElementById('statTotal').textContent = '–';
       document.getElementById('statHadir').textContent = '–';
       document.getElementById('statIzinSakit').textContent = '–';
@@ -577,7 +759,7 @@
 
       if(rows.length === 0){
         document.getElementById('riwayatBulanList').innerHTML =
-          `<div class="state">Belum ada catatan Izin/Sakit/Alpa di bulan ${bulanNama[m]}.</div>`;
+          `<div class="state"><span class="empty-icon">📋</span>Belum ada catatan Izin/Sakit/Alpa di bulan ${bulanNama[m]}.</div>`;
         return;
       }
 
@@ -612,6 +794,39 @@
 
     picker.onchange = draw;
     draw();
+  }
+
+  function renderStreak(totalAnak, exceptionRows){
+    const badge = document.getElementById('streakBadge');
+    if(!badge || totalAnak === 0) return;
+
+    // hanya hitung kalau sheet Kehadiran memang sudah pernah dipakai (ada data sama sekali)
+    const hasAnyData = exceptionRows.some(r => (r['Tanggal']||'').trim() && (r['Nama Anak']||'').trim());
+    if(!hasAnyData){ badge.style.display = 'none'; return; }
+
+    let streak = 0;
+    let cursor = new Date(todayStr);
+    // mulai dari kemarin kalau hari ini libur, atau dari hari sekolah terakhir
+    for(let i = 0; i < 30; i++){
+      const dow = cursor.getDay();
+      if(dow === 0 || dow === 6){ cursor.setDate(cursor.getDate() - 1); continue; }
+      const dateStr = cursor.toISOString().slice(0,10);
+      if(dateStr > todayStr){ cursor.setDate(cursor.getDate() - 1); continue; }
+      const exCount = exceptionRows.filter(r => (r['Tanggal']||'').trim() === dateStr && (r['Nama Anak']||'').trim()).length;
+      if(exCount === 0){
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+
+    if(streak >= 3){
+      badge.textContent = `🔥 ${streak} hari berturut-turut hadir penuh!`;
+      badge.style.display = 'inline-block';
+    } else {
+      badge.style.display = 'none';
+    }
   }
 
   function renderAttChart(totalAnak, exceptionRows){
@@ -699,7 +914,7 @@
     }
     const anakList = buildAnakListForDate(dateStr, profilRows, kehadiranRows);
     if(anakList.length === 0){
-      document.getElementById('kidsList').innerHTML = '<div class="state">Tidak ada anak di kelompok ini.</div>';
+      document.getElementById('kidsList').innerHTML = '<div class="state"><span class="empty-icon">🧒</span>Tidak ada anak di kelompok ini.</div>';
       return;
     }
     renderKids(anakList);
@@ -709,9 +924,69 @@
     const total = anakList.length;
     const hadir = anakList.filter(a => a.status.toLowerCase() === 'hadir').length;
     const izinSakitAlpa = total - hadir;
+    const pct = total ? Math.round(hadir/total*100) : 0;
     document.getElementById('statTotal').textContent = total;
-    document.getElementById('statHadir').innerHTML = hadir + (total ? ` <small>(${Math.round(hadir/total*100)}%)</small>` : '');
+    document.getElementById('statHadir').innerHTML = hadir + (total ? ` <small>(${pct}%)</small>` : '');
     document.getElementById('statIzinSakit').textContent = izinSakitAlpa;
+
+    const ring = document.getElementById('hadirRingProgress');
+    if(ring){
+      const circumference = 94.25;
+      ring.setAttribute('stroke-dashoffset', circumference * (1 - pct/100));
+    }
+
+    const badgeEl = document.getElementById('fullAttendanceBadge');
+    if(badgeEl){
+      badgeEl.innerHTML = (total > 0 && hadir === total)
+        ? '<span class="full-attendance-badge">🎉 Hadir semua!</span>'
+        : '';
+    }
+  }
+
+  function renderBirthdays(profilRows){
+    const bulanNama = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const currentMonth = new Date().getMonth();
+    const todayDate = new Date().getDate();
+
+    const bdayKids = profilRows
+      .filter(r => (r['Nama Anak']||'').trim() && r['Nama Anak'].trim().length <= 40 && (r['Tanggal Lahir']||'').toString().trim())
+      .map(r => {
+        const d = new Date(r['Tanggal Lahir'].toString().trim());
+        return isNaN(d) ? null : { name: r['Nama Anak'].trim(), month: d.getMonth(), day: d.getDate() };
+      })
+      .filter(x => x && x.month === currentMonth)
+      .sort((a,b) => a.day - b.day);
+
+    const container = document.getElementById('birthdayList');
+    if(bdayKids.length === 0){
+      container.innerHTML = `<div class="state"><span class="empty-icon">🎂</span>Belum ada data ulang tahun bulan ${bulanNama[currentMonth]}.</div>`;
+      return;
+    }
+    container.innerHTML = bdayKids.map(k => `
+      <div class="bday-item">
+        <span class="bday-cake">🎂</span>
+        <div>
+          <div class="bday-name">${k.name}</div>
+          <div class="bday-date">${k.day} ${bulanNama[k.month]}</div>
+        </div>
+        ${k.day === todayDate ? '<span class="bday-today">Hari ini!</span>' : ''}
+      </div>`).join('');
+  }
+
+  const avatarPalette = [
+    { bg:'#E4EFF8', text:'#3B7CB8' }, // biru
+    { bg:'#FCF0DA', text:'#B5790E' }, // amber
+    { bg:'#E3F6E7', text:'#2E8B4F' }, // hijau
+    { bg:'#EEEAFB', text:'#6B4FC9' }, // ungu
+    { bg:'#FCE6E3', text:'#C24E3E' }, // merah muda
+    { bg:'#E0F5F3', text:'#1E8A7D' }, // teal
+    { bg:'#FDEBF3', text:'#B8478B' }, // pink
+    { bg:'#F1F0E4', text:'#7A7527' }, // olive
+  ];
+  function getAvatarColor(name){
+    let hash = 0;
+    for(let i = 0; i < name.length; i++){ hash = name.charCodeAt(i) + ((hash << 5) - hash); }
+    return avatarPalette[Math.abs(hash) % avatarPalette.length];
   }
 
   function renderKids(anakList){
@@ -732,26 +1007,30 @@
     function draw(){
       const kel = document.getElementById('filterKelompok').value;
       const st = document.getElementById('filterStatus').value;
+      const q = (document.getElementById('searchNamaAnak').value || '').trim().toLowerCase();
       let filtered = anakList;
       if(kel) filtered = filtered.filter(a => a.kelompok === kel);
       if(st) filtered = filtered.filter(a => a.status.toLowerCase() === st.toLowerCase());
+      if(q) filtered = filtered.filter(a => a.name.toLowerCase().includes(q));
 
       if(filtered.length === 0){
-        document.getElementById('kidsList').innerHTML = '<div class="state">Tidak ada data untuk filter ini.</div>';
+        document.getElementById('kidsList').innerHTML = '<div class="state"><span class="empty-icon">🔍</span>Tidak ada data untuk filter/pencarian ini.</div>';
         return;
       }
       document.getElementById('kidsList').innerHTML = filtered
         .sort((a,b) => a.name.localeCompare(b.name))
         .map(a => {
           const initials = a.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+          const avColor = getAvatarColor(a.name);
           return `<div class="kid-row">
-            <div class="kid-name"><div class="avatar">${initials}</div>${a.name}${a.kelompok ? ` <span style="color:var(--ink-soft);font-size:12px;">· Kelompok ${a.kelompok}</span>` : ''}</div>
+            <div class="kid-name"><div class="avatar" style="background:${avColor.bg};color:${avColor.text};">${initials}</div>${a.name}${a.kelompok ? ` <span style="color:var(--ink-soft);font-size:12px;">· Kelompok ${a.kelompok}</span>` : ''}</div>
             <span class="badge ${statusClass(a.status)}">${a.status}</span>
           </div>`;
         }).join('');
     }
     document.getElementById('filterKelompok').onchange = draw;
     document.getElementById('filterStatus').onchange = draw;
+    document.getElementById('searchNamaAnak').oninput = draw;
     draw();
   }
 
@@ -759,7 +1038,7 @@
     const bulanID = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
     const valid = rows.filter(r => (r['Tanggal']||'').trim() && (r['Nama Kegiatan']||'').trim());
     if(valid.length === 0){
-      document.getElementById('agendaList').innerHTML = '<div class="state">Belum ada agenda kegiatan khusus.</div>';
+      document.getElementById('agendaList').innerHTML = '<div class="state"><span class="empty-icon">🎪</span>Belum ada agenda kegiatan khusus.</div>';
       return;
     }
     const todayD = todayStr;
@@ -841,15 +1120,24 @@
     const picker = document.getElementById('perkembanganMonthPicker');
     picker.innerHTML = monthList.map(m => `<option value="${m}">${bulanNama[m]} ${currentYear}</option>`).join('');
     picker.value = currentMonth;
+    const searchInput = document.getElementById('searchPerkembanganBulan');
 
     function draw(){
+      const q = (searchInput.value || '').trim().toLowerCase();
+      if(!q){
+        document.getElementById('perkembanganBulanList').innerHTML =
+          '<div class="state"><span class="empty-icon">🔒</span>Ketik nama anak di atas untuk melihat riwayatnya.</div>';
+        return;
+      }
       const m = parseInt(picker.value, 10);
-      const monthRows = valid.filter(r => new Date(r['Tanggal'].trim()).getMonth() === m)
+      const monthRows = valid
+        .filter(r => new Date(r['Tanggal'].trim()).getMonth() === m)
+        .filter(r => r['Nama Anak'].trim().toLowerCase().includes(q))
         .sort((a,b) => b['Tanggal'].trim().localeCompare(a['Tanggal'].trim()));
 
       if(monthRows.length === 0){
         document.getElementById('perkembanganBulanList').innerHTML =
-          `<div class="state">Belum ada catatan observasi di bulan ${bulanNama[m]}.</div>`;
+          `<div class="state"><span class="empty-icon">📝</span>Belum ada catatan untuk nama itu di bulan ${bulanNama[m]}.</div>`;
         return;
       }
 
@@ -881,59 +1169,45 @@
     }
 
     picker.onchange = draw;
+    searchInput.oninput = draw;
     draw();
   }
 
   function renderDevNotes(rows){
     const valid = rows.filter(r => (r['Nama Anak']||'').trim() && (r['Catatan Observasi']||'').trim() && (r['Tanggal']||'').trim());
+    const todayEntries = valid.filter(r => r['Tanggal'].trim() === todayStr);
+    const searchInput = document.getElementById('searchDevNotes');
+    const container = document.getElementById('devNotes');
 
-    function relDayLabel(tglStr){
-      const diffDays = Math.round((new Date(todayStr) - new Date(tglStr)) / 86400000);
-      if(diffDays === 0) return 'Hari ini';
-      if(diffDays === 1) return 'Kemarin';
-      const d = new Date(tglStr);
-      return isNaN(d) ? tglStr : d.toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'short' });
-    }
-
-    // 5 hari pembelajaran (hari sekolah) terakhir, Sabtu-Minggu dilewati
-    const daysToShow = [];
-    let cursorDN = new Date(todayStr);
-    while(daysToShow.length < 5){
-      const dow = cursorDN.getDay();
-      if(dow !== 0 && dow !== 6){
-        daysToShow.push(cursorDN.toISOString().slice(0,10));
+    function draw(){
+      const q = (searchInput.value || '').trim().toLowerCase();
+      if(!q){
+        container.innerHTML = '<div class="state"><span class="empty-icon">🔒</span>Ketik nama anak di atas untuk melihat catatan.</div>';
+        return;
       }
-      cursorDN.setDate(cursorDN.getDate() - 1);
+      const entries = todayEntries.filter(r => r['Nama Anak'].trim().toLowerCase().includes(q));
+      if(entries.length === 0){
+        container.innerHTML = '<div class="state"><span class="empty-icon">📝</span>Belum ada catatan hari ini untuk nama itu.</div>';
+        return;
+      }
+      container.innerHTML = entries.map(r => `
+          <div class="note-item">
+            <div class="note-top">
+              <span class="note-name">${(r['Nama Anak']||'-').trim()}</span>
+              <span class="note-aspek">${(r['Aspek']||'-').trim()}</span>
+            </div>
+            <div class="note-text">${(r['Catatan Observasi']||'-').trim()}</div>
+            <div class="note-meta">${r['Guru'] ? r['Guru'].trim() : ''}</div>
+          </div>`).join('');
     }
-
-    const html = daysToShow.map(dateStr => {
-      const entries = valid.filter(r => r['Tanggal'].trim() === dateStr);
-      const label = relDayLabel(dateStr);
-      const body = entries.length === 0
-        ? `<div class="state" style="padding:10px 0;text-align:left;">Belum ada catatan observasi untuk hari ini.</div>`
-        : entries.map(r => `
-            <div class="note-item">
-              <div class="note-top">
-                <span class="note-name">${(r['Nama Anak']||'-').trim()}</span>
-                <span class="note-aspek">${(r['Aspek']||'-').trim()}</span>
-              </div>
-              <div class="note-text">${(r['Catatan Observasi']||'-').trim()}</div>
-              <div class="note-meta">${r['Guru'] ? r['Guru'].trim() : ''}</div>
-            </div>`).join('');
-      return `
-        <div style="margin-bottom:14px;">
-          <div style="font-size:12px;font-weight:700;color:var(--coral-dark);text-transform:uppercase;margin-bottom:4px;">${label}</div>
-          ${body}
-        </div>`;
-    }).join('');
-
-    document.getElementById('devNotes').innerHTML = html;
+    searchInput.oninput = draw;
+    draw();
   }
 
   function renderGrowth(rows){
     const valid = rows.filter(r => (r['Nama Anak']||'').trim() && ((r['BB (kg)']||'').toString().trim() || (r['TB (cm)']||'').toString().trim()));
     if(valid.length === 0){
-      document.getElementById('growthList').innerHTML = '<div class="state">Belum ada data BB/TB.</div>';
+      document.getElementById('growthList').innerHTML = '<div class="state"><span class="empty-icon">📏</span>Belum ada data BB/TB.</div>';
       return;
     }
     const latestByChild = {};
